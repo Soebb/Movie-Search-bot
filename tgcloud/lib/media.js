@@ -12,7 +12,7 @@ export function extract(message) {
     const caption = message.caption || '';
     return {
       fileId: file.file_id, uniqueId: file.file_unique_id,
-      fileName: file.file_name || caption.split('\\n')[0] || type + '_' + file.file_unique_id,
+      fileName: file.file_name || caption.split('\n')[0] || type + '_' + file.file_unique_id,
       fileType: type, fileSize: file.file_size || 0,
       mimeType: file.mime_type || null, caption, updatedAt: Math.floor(Date.now()/1000),
     };
@@ -42,6 +42,6 @@ export async function search(query, type, offset, limit, captions) {
   const match = captions
     ? sql`(lower(${media.fileName}) LIKE ${pattern} ESCAPE '\\' OR lower(coalesce(${media.caption}, '')) LIKE ${pattern} ESCAPE '\\')`
     : sql`lower(${media.fileName}) LIKE ${pattern} ESCAPE '\\'`;
-  const condition = type ? sql`${match} AND ${media.fileType} = ${type}` : match;
+  const condition = type ? sql`${match} AND ${media.fileType} = ${type} AND ${media.fileType} != 'video_note'` : sql`${match} AND ${media.fileType} != 'video_note'`;
   return db.select().from(media).where(condition).orderBy(sql`${media.updatedAt} DESC, ${media.fileId} DESC`).limit(limit).offset(offset).all();
 }
