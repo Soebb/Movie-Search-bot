@@ -1,6 +1,6 @@
 import { api } from 'sdk';
 import { config } from '../lib/config.js';
-import { extract, remove, count } from '../lib/media.js';
+import { extract, remove, count, save } from '../lib/media.js';
 
 export default async function (message) {
   const text = message.text || '';
@@ -26,6 +26,6 @@ export default async function (message) {
     await api.sendMessage({chat_id, text: 'Serverless bots cannot read channel history. Forward media here to index it manually.'});
   } else if (message.forward_origin?.type === 'channel' || message.forward_from_chat) {
     const item = extract(message);
-    if (item) { const {save} = await import('../lib/media.js'); await save(item); await api.sendMessage({chat_id, text:'Media indexed.'}); }
+    if (item) { await save(item); await api.sendMessage({chat_id, text:'Media indexed.'}); }
   }
 }
