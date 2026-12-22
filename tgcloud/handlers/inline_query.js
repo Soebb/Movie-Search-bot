@@ -35,7 +35,8 @@ export default async function (query) {
     const format = formats[item.fileType];
     if (!format) continue; // Bot API has no cached inline video_note result.
     const [kind, field] = format;
-    const result = {type: kind, id: String(offset + results.length + 1), [field]: item.fileId, caption: item.caption || ''};
+    const result = {type: kind, id: String(offset + results.length + 1), [field]: item.fileId};
+    if (kind !== 'sticker') result.caption = item.caption || '';
     if (['document','video','audio','photo','gif','voice'].includes(kind)) result.title = item.fileName;
     results.push(result);
   }
