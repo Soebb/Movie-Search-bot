@@ -1,4 +1,3 @@
 {
   // Telegram Serverless project configuration
-  "$schema": "https://tgcloud.ai/schema.json"
 }
