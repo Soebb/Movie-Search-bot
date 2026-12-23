@@ -1,4 +1,5 @@
 import { api } from 'sdk';
+import { getJob, putJob, startIndex, stopIndex } from '../lib/indexer.js';
 import { config } from '../lib/config.js';
 import { extract, remove, count, save } from '../lib/media.js';
 
@@ -23,8 +24,33 @@ export default async function (message) {
     await remove(item.fileId);
     await api.sendMessage({chat_id, text: 'Delete request completed.'});
   } else if (command === '/index' || command === '/indexfiles') {
-    await api.sendMessage({chat_id, text: 'Serverless bots cannot read channel history. Forward media here to index it manually.'});
+    if (message.chat.type !== 'private') {
+      await api.sendMessage({chat_id, text:'Run /index in a private chat with the bot.'}); return;
+    }
+    const adminId = String(message.from.id);
+    const old = await getJob(adminId);
+    if (old && ['waiting', 'running'].includes(old.status)) {
+      await api.sendMessage({chat_id, text:'Index already active. Use /indexstatus or /indexstop.'}); return;
+    }
+    await putJob(adminId, {status:'waiting'});
+    await api.sendMessage({chat_id, text:'Forward the latest post of a configured channel (not as a copy). I will scan older IDs slowly. /indexstop cancels.'});
+  } else if (command === '/indexstatus' || command === '/indexstop') {
+    const adminId = String(message.from.id);
+    const job = await getJob(adminId);
+    if (command === '/indexstop' && job) await stopIndex(adminId, job);
+    await api.sendMessage({chat_id, text: command === '/indexstop' ? 'Stop requested.' : (job ? JSON.stringify(job) : 'No index job.')});
   } else if (message.forward_origin?.type === 'channel' || message.forward_from_chat) {
+    const adminId = String(message.from.id);
+    const job = await getJob(adminId);
+    if (job?.status === 'waiting' && message.chat.type === 'private') {
+      try {
+        await startIndex(adminId, message);
+        await api.sendMessage({chat_id, text:'Index queued. Posts will be forwarded here temporarily and deleted. Use /indexstatus.'});
+      } catch (e) {
+        await api.sendMessage({chat_id, text:'Cannot start index: ' + String(e.description || e.message || e)});
+      }
+      return;
+    }
     const item = extract(message);
     if (item) { await save(item); await api.sendMessage({chat_id, text:'Media indexed.'}); }
   }

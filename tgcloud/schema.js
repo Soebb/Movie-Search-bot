@@ -10,3 +10,8 @@ export const media = table('media', {
   caption: text('caption'),
   updatedAt: integer('updated_at').notNull(),
 });
+
+export const indexJobs = table('index_jobs', {
+  adminId: text('admin_id').primaryKey(),
+  state: text('state').notNull(),
+});
